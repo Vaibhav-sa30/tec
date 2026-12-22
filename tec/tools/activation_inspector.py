@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 import torch
@@ -36,13 +35,16 @@ def inspect_attention_values(
             f"position {position} is outside a sequence of length {sequence_length}"
         )
 
-    _, cache = model.run_with_cache(
-        tokens,
-        names_filter=lambda name: name.endswith(ATTENTION_VALUE_HOOK_SUFFIX),
-    )
+    # TransformerLens returns an ActivationCache by default. It exposes
+    # items(), but is not registered as a collections.abc.Mapping.
+    with torch.inference_mode():
+        _, cache = model.run_with_cache(
+            tokens,
+            names_filter=lambda name: name.endswith(ATTENTION_VALUE_HOOK_SUFFIX),
+        )
 
-    if not isinstance(cache, Mapping):
-        raise TypeError("The model cache must provide a mapping interface")
+    if not callable(getattr(cache, "items", None)):
+        raise TypeError("The model cache must provide an items() method")
 
     activations: dict[str, torch.Tensor] = {}
     for hook_name, activation in cache.items():
