@@ -1,0 +1,16 @@
+project:
+  name: TEC
+  version: 0.1.0
+
+model:
+  name: gpt2
+  device: auto
+
+experiments:
+  output_dir: reports
+  seed: 42
+
+agent:
+  planner: none
+  require_approval_for_model_mutations: true
+  max_tool_calls: 5
